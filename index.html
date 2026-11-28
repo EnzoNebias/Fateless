@@ -19,7 +19,7 @@
     padding:16px max(14px,env(safe-area-inset-right)) 60px max(14px,env(safe-area-inset-left));
     font-size:20px;line-height:1.65;white-space:normal;
     text-align:justify;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
-  #texto p{margin:0 0 .9em}
+  #texto p{margin:0 0 .9em;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
   #status{font:12px system-ui;opacity:.7;text-align:center;padding:8px}
 </style>
 </head>
@@ -77,7 +77,7 @@ arq.onchange = async e => {
 };
 
 const st = document.getElementById('status');
-st.textContent = matchMedia('(display-mode: standalone)').matches ? 'Rodando como app instalado' : 'Rodando no navegador';
+st.textContent = 'v5 · ' + (matchMedia('(display-mode: standalone)').matches ? 'app instalado' : 'navegador');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
