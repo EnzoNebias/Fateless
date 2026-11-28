@@ -2,82 +2,445 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f2937">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#faf6ee">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Leitor</title>
+<title>Fateless</title>
 <link rel="preload" href="Bookerly-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <style>
   @font-face{font-family:'Bookerly';src:url('Bookerly-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
-  body{margin:0;font-family:'Bookerly',serif;background:#faf6ee;color:#222}
-  header{position:sticky;top:0;background:#1f2937;color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;font-family:system-ui,sans-serif}
-  header h1{font-size:18px;margin:0;flex:1}
+  :root{--margem:20px;--topo:calc(env(safe-area-inset-top,0px) + 22px);--base:calc(env(safe-area-inset-bottom,0px) + 34px)}
+  html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#faf6ee}
+  body{font-family:'Bookerly',serif;color:#222;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+
+  /* Barra superior: aparece ao tocar no topo da tela, sem mexer nas páginas */
+  #topo{position:fixed;top:0;left:0;right:0;z-index:5;background:#1f2937;color:#fff;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;display:flex;gap:12px;align-items:center;
+    font-family:system-ui,sans-serif;transform:translateY(-110%);transition:transform .18s}
+  #topo.aberto{transform:none}
+  #topo h1{font-size:18px;margin:0;flex:1}
   button,label.btn{background:#fff;color:#1f2937;border:0;border-radius:8px;padding:8px 12px;font-size:14px}
-  #texto{width:100%;box-sizing:border-box;margin:0;
-    padding:16px max(14px,env(safe-area-inset-right)) 60px max(14px,env(safe-area-inset-left));
-    font-size:20px;line-height:1.65;white-space:normal;
-    text-align:justify;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
-  #texto p{margin:0 0 .9em;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
-  #status{font:12px system-ui;opacity:.7;text-align:center;padding:8px}
+
+  /* Área de leitura: uma "janela" do tamanho de uma página; o texto corre em colunas */
+  #leitor{position:fixed;left:var(--margem);right:var(--margem);top:var(--topo);bottom:var(--base);overflow:hidden}
+  #texto{font-size:20px;line-height:1.65;text-align:justify;hyphens:auto;-webkit-hyphens:auto;
+    column-fill:auto;will-change:transform}
+  #texto p{margin:0 0 .9em;overflow-wrap:anywhere;word-break:break-word}
+  #texto h2{font-size:1.25em;font-weight:400;line-height:1.3;text-align:center;hyphens:manual;
+    margin:1.4em 0 .9em;overflow-wrap:anywhere;break-after:avoid-column}
+
+  /* Toques e gestos */
+  #toque{position:fixed;inset:0;z-index:2;touch-action:none}
+
+  #rodape{position:fixed;left:var(--margem);right:var(--margem);bottom:0;height:var(--base);z-index:1;
+    display:flex;justify-content:space-between;align-items:center;padding-top:6px;box-sizing:border-box;
+    font:12px system-ui,sans-serif;color:#222;opacity:.55;pointer-events:none}
+
+  #carregando{position:fixed;inset:0;z-index:10;background:rgba(250,246,238,.94);display:flex;
+    align-items:center;justify-content:center;font:16px system-ui,sans-serif;color:#1f2937;text-align:center;padding:24px}
+  #carregando[hidden]{display:none}
 </style>
 </head>
 <body>
-<header>
-  <h1>📖 Leitor</h1>
+<header id="topo">
+  <h1>📖 Fateless</h1>
   <button id="menos">A-</button><button id="mais">A+</button>
-  <label class="btn">Abrir .txt<input id="arq" type="file" accept=".txt,text/plain" hidden></label>
+  <label class="btn">Abrir livro<input id="arq" type="file" accept=".txt,.epub,.pdf,text/plain,application/epub+zip,application/pdf" hidden></label>
 </header>
-<div id="status"></div>
-<div id="texto"></div>
+<div id="leitor"><div id="texto"></div></div>
+<div id="rodape"><span id="pct"></span><span id="pg"></span></div>
+<div id="toque"></div>
+<div id="carregando" hidden></div>
 
 <script>
-const t = document.getElementById('texto');
-let tam = +localStorage.tam || 20;
-const aplica = () => { t.style.fontSize = tam + 'px'; localStorage.tam = tam; };
-aplica();
-mais.onclick = () => { tam += 2; aplica(); };
-menos.onclick = () => { tam = Math.max(12, tam - 2); aplica(); };
+const $ = id => document.getElementById(id);
+const leitor = $('leitor'), t = $('texto'), topo = $('topo');
+let tam = Math.min(40, Math.max(12, +localStorage.tam || 20));
 
-// Refaz as quebras de linha: o texto passa a se ajustar à largura da tela.
-// Parágrafos (linha em branco) são mantidos; quebras "duras" no meio do
-// parágrafo, comuns em .txt antigos, são unidas.
+/* ---------- Armazenamento (IndexedDB: aguenta livros grandes) ---------- */
+const db = new Promise((ok, err) => {
+  const r = indexedDB.open('fateless', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => err(r.error);
+});
+const kv = {
+  async get(k) {
+    const d = await db;
+    return new Promise((ok, err) => {
+      const q = d.transaction('kv').objectStore('kv').get(k);
+      q.onsuccess = () => ok(q.result); q.onerror = () => err(q.error);
+    });
+  },
+  async set(k, v) {
+    const d = await db;
+    return new Promise((ok, err) => {
+      const tx = d.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(v, k);
+      tx.oncomplete = ok; tx.onerror = () => err(tx.error);
+    });
+  }
+};
+
+/* ---------- Texto simples (.txt) ---------- */
 function paragrafos(txt) {
   txt = txt.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
   const temBranco = (txt.match(/\n[ \t]*\n/g) || []).length >= 3;
   const blocos = temBranco ? txt.split(/\n[ \t]*\n+/) : txt.split('\n');
   return blocos.map(b => b
-      .replace(/([a-zà-ÿ])-[ \t]*\n[ \t]*(?=[a-zà-ÿ])/g, '$1')  // palavra hifenizada na quebra
+      .replace(/([a-zà-ÿ])-[ \t]*\n[ \t]*(?=[a-zà-ÿ])/g, '$1')
       .replace(/[ \t]*\n[ \t]*/g, ' ')
       .replace(/[ \t]{2,}/g, ' ')
       .trim())
     .filter(Boolean);
 }
 
-function mostra(txt) {
+/* ---------- EPUB (um EPUB é um ZIP de arquivos XHTML) ---------- */
+async function lerZip(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
+  let e = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  }
+  if (e < 0) throw new Error('ZIP inválido');
+  const n = dv.getUint16(e + 10, true);
+  let p = dv.getUint32(e + 16, true);
+  const arq = new Map();
+  for (let i = 0; i < n; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const metodo = dv.getUint16(p + 10, true), comp = dv.getUint32(p + 20, true);
+    const nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    const off = dv.getUint32(p + 42, true);
+    arq.set(dec.decode(u8.subarray(p + 46, p + 46 + nl)), { metodo, comp, off });
+    p += 46 + nl + el + cl;
+  }
+  return async nome => {
+    const f = arq.get(nome); if (!f) return null;
+    const ini = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+    const dados = u8.subarray(ini, ini + f.comp);
+    if (f.metodo === 0) return dados;
+    if (f.metodo !== 8) throw new Error('Compressão não suportada');
+    const ds = new DecompressionStream('deflate-raw');
+    return new Uint8Array(await new Response(new Blob([dados]).stream().pipeThrough(ds)).arrayBuffer());
+  };
+}
+
+const limpa = s => s.replace(/\s+/g, ' ').trim();
+const SELETOR_BLOCO = 'p,h1,h2,h3,h4,h5,h6,li,blockquote,div,section,pre,table';
+
+function colhe(no, saida) {
+  for (const c of no.children) {
+    const tag = c.tagName.toUpperCase();
+    if (['SCRIPT', 'STYLE', 'SVG', 'IMG', 'NAV', 'HEAD'].includes(tag)) continue;
+    if (/^H[1-6]$/.test(tag)) {
+      const x = limpa(c.textContent); if (x) saida.push(['h', x]);
+    } else if (c.querySelector(SELETOR_BLOCO)) {
+      colhe(c, saida);
+    } else {
+      const x = limpa(c.textContent); if (x) saida.push(['p', x]);
+    }
+  }
+}
+
+function resolve(base, href) {
+  const out = [];
+  for (const s of (base + href.split('#')[0]).split('/')) {
+    if (s === '..') out.pop(); else if (s && s !== '.') out.push(s);
+  }
+  return out.join('/');
+}
+
+async function epubParaBlocos(buf, prog) {
+  const ler = await lerZip(buf);
+  const dec = new TextDecoder();
+  const texto = async n => { const d = await ler(n); return d ? dec.decode(d) : null; };
+  const xml = s => new DOMParser().parseFromString(s, 'application/xml');
+
+  const cont = await texto('META-INF/container.xml');
+  if (!cont) throw new Error('EPUB sem container.xml');
+  const opfPath = xml(cont).querySelector('rootfile').getAttribute('full-path');
+  const opf = xml(await texto(opfPath));
+  const base = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
+
+  const itens = {};
+  opf.querySelectorAll('manifest > item').forEach(i => {
+    itens[i.getAttribute('id')] = { href: i.getAttribute('href'), props: i.getAttribute('properties') || '' };
+  });
+
+  const saida = [];
+  const refs = [...opf.querySelectorAll('spine > itemref')];
+  let k = 0;
+  for (const ref of refs) {
+    prog && prog(++k, refs.length);
+    const it = itens[ref.getAttribute('idref')];
+    if (!it || /\bnav\b/.test(it.props)) continue;
+    const caminho = resolve(base, it.href);
+    let html = await texto(caminho);
+    if (html == null) { try { html = await texto(decodeURIComponent(caminho)); } catch {} }
+    if (html == null) continue;
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('br').forEach(b => b.replaceWith(' '));
+    if (doc.body) colhe(doc.body, saida);
+  }
+  return saida;
+}
+
+/* ---------- PDF (usa pdf.js, que está junto do app e funciona offline) ---------- */
+const FIM_FRASE = /[.!?…:;"”»’)\]]$/;
+const LIGADURAS = { 'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬀ': 'ff', 'ﬃ': 'ffi', 'ﬄ': 'ffl' };
+const mediana = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+
+// Junta os pedaços de texto da página em linhas
+function linhasDaPagina(items) {
+  const linhas = []; let at = null;
+  for (const it of items) {
+    if (!('str' in it) || it.str === '') continue;
+    const x = it.transform[4], y = it.transform[5];
+    const h = Math.abs(it.transform[3]) || it.height || 10;
+    if (at && Math.abs(y - at.y) < h * 0.4) {
+      if (!at.txt.endsWith(' ') && !it.str.startsWith(' ') && x - at.fim > h * 0.12) at.txt += ' ';
+      at.txt += it.str; at.fim = x + it.width; at.h = Math.max(at.h, h);
+    } else {
+      if (at) linhas.push(at);
+      at = { y, x0: x, fim: x + it.width, txt: it.str, h };
+    }
+  }
+  if (at) linhas.push(at);
+  for (const l of linhas) {
+    l.txt = l.txt.replace(/[ﬁﬂﬀﬃﬄ]/g, c => LIGADURAS[c]).replace(/\s+/g, ' ').trim();
+  }
+  return linhas.filter(l => l.txt);
+}
+
+async function pdfParaBlocos(buf, prog) {
+  const pdfjs = await import('./pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.mjs', location.href).href;
+  const tarefa = pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false });
+  const pdf = await tarefa.promise;
+  const paginasPdf = [];
+  for (let n = 1; n <= pdf.numPages; n++) {
+    prog && prog(n, pdf.numPages);
+    const pg = await pdf.getPage(n);
+    const [, vy0, , vy1] = pg.view, alt = (vy1 - vy0) || 1;
+    const ls = linhasDaPagina((await pg.getTextContent()).items);
+    for (const l of ls) {                      // margem superior (topo) ou inferior (base) da página?
+      const r = (l.y - vy0) / alt;
+      l.faixa = r > 0.9 || r < 0.1;
+    }
+    paginasPdf.push(ls);
+    pg.cleanup();
+  }
+  await tarefa.destroy();
+
+  // Remove números de página e cabeçalhos/rodapés que se repetem (só nas margens da página)
+  const norm = l => l.txt.replace(/\d+/g, '#').toLowerCase();
+  const soNumero = l => /^(p[áa]g(ina)?\.?\s*)?[-–—\s]*\d{1,4}[-–—\s]*$/i.test(l.txt);
+  const cont = new Map();
+  for (const ls of paginasPdf) {
+    for (const l of ls) if (l.faixa) cont.set(norm(l), (cont.get(norm(l)) || 0) + 1);
+  }
+  const limite = Math.max(3, paginasPdf.length * 0.3);
+  for (let i = 0; i < paginasPdf.length; i++) {
+    paginasPdf[i] = paginasPdf[i].filter(l => !(l.faixa && (soNumero(l) || cont.get(norm(l)) >= limite)));
+  }
+
+  // Monta parágrafos
+  const saida = []; let atual = null;
+  const fecha = () => { if (atual && atual.txt.trim()) saida.push([atual.tipo, atual.txt.trim()]); atual = null; };
+  for (const linhas of paginasPdf) {
+    if (!linhas.length) continue;
+    const medH = mediana(linhas.map(l => l.h));
+    const dys = [];
+    for (let i = 1; i < linhas.length; i++) {
+      const d = linhas[i - 1].y - linhas[i].y;
+      if (d > 0 && d < medH * 4) dys.push(d);
+    }
+    const lead = mediana(dys) || medH * 1.3;
+    const xs = linhas.map(l => l.x0).sort((a, b) => a - b);
+    const base = xs[Math.floor(xs.length * 0.25)];
+    const maxW = Math.max(...linhas.map(l => l.fim - l.x0));
+
+    linhas.forEach((l, i) => {
+      const prev = i ? linhas[i - 1] : null;
+      if (l.h >= medH * 1.25 && l.txt.length < 140) {            // título
+        if (atual && atual.tipo === 'h' && prev && prev.h >= medH * 1.25) atual.txt += ' ' + l.txt;
+        else { fecha(); atual = { tipo: 'h', txt: l.txt }; }
+        return;
+      }
+      let novo;
+      if (!atual || atual.tipo === 'h') novo = true;
+      else {
+        const recuo = l.x0 - base > l.h * 0.9;
+        const trav = /^[—–]/.test(l.txt);
+        const fimPrev = FIM_FRASE.test(atual.txt);
+        if (!prev) novo = fimPrev || recuo || trav;               // 1ª linha da página: continua o parágrafo anterior?
+        else novo = (prev.y - l.y) > lead * 1.45 ||
+                    (fimPrev && ((prev.fim - prev.x0) < maxW * 0.85 || recuo || trav));
+      }
+      if (novo) { fecha(); atual = { tipo: 'p', txt: l.txt }; }
+      else if (/[a-zà-ÿ]-$/i.test(atual.txt) && /^[a-zà-ÿ]/.test(l.txt)) atual.txt = atual.txt.slice(0, -1) + l.txt;
+      else atual.txt += ' ' + l.txt;
+    });
+  }
+  fecha();
+  return saida;
+}
+
+/* ---------- Páginas (estilo Kindle) ---------- */
+// O texto corre em colunas do tamanho da tela; virar a página = deslocar uma coluna.
+let blocos = [], starts = [], W = 0, G = 0, step = 1, total = 1, pag = 0;
+
+function carrega(msg) {
+  const c = $('carregando');
+  if (msg) { c.textContent = msg; c.hidden = false; } else c.hidden = true;
+}
+const proximoQuadro = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+function ancoraDe(p) {           // 1º bloco de texto da página p (para não perder o lugar ao mudar a fonte/tela)
+  let lo = 0, hi = starts.length - 1, r = 0;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (starts[m] <= p) { r = m; lo = m + 1; } else hi = m - 1; }
+  return r;
+}
+
+function paginar(ancora = 0) {
+  const m = Math.round(Math.max(16, Math.min(64, innerWidth * 0.045)));
+  document.documentElement.style.setProperty('--margem', m + 'px');
+  W = leitor.clientWidth; G = 2 * m; step = W + G;
+  Object.assign(t.style, {
+    transition: 'none', transform: 'none', fontSize: tam + 'px',
+    width: W + 'px', height: leitor.clientHeight + 'px',
+    columnWidth: W + 'px', columnGap: G + 'px'
+  });
+  const kids = [...t.children];
+  const tr = t.getBoundingClientRect();
+  starts = kids.map(el => { const r = el.getClientRects()[0]; return r ? Math.max(0, Math.floor((r.left - tr.left + 2) / step)) : 0; });
+  const ult = kids.length ? [...kids[kids.length - 1].getClientRects()].pop() : null;
+  total = ult ? Math.max(1, Math.floor((ult.right - tr.left - 1) / step) + 1) : 1;
+  irPara(Math.min(total - 1, starts[ancora] || 0), false);
+}
+
+let salvaT;
+function irPara(p, anima = true) {
+  pag = Math.max(0, Math.min(total - 1, p));
+  t.style.transition = anima ? 'transform .12s ease-out' : 'none';
+  t.style.transform = `translateX(${-pag * step}px)`;
+  $('pct').textContent = (total > 1 ? Math.round(pag / (total - 1) * 100) : 100) + '%';
+  $('pg').textContent = (pag + 1) + ' / ' + total;
+  clearTimeout(salvaT);
+  salvaT = setTimeout(() => kv.set('pos', ancoraDe(pag)).catch(() => {}), 400);
+}
+const prox = () => irPara(pag + 1), ant = () => irPara(pag - 1);
+
+async function mostra(bl, ancora = 0) {
+  blocos = bl;
+  carrega('Preparando páginas…');
+  await proximoQuadro();
   const frag = document.createDocumentFragment();
-  for (const p of paragrafos(txt)) {
-    const el = document.createElement('p');
-    el.textContent = p;
+  for (const [tipo, txt] of bl) {
+    const el = document.createElement(tipo === 'h' ? 'h2' : 'p');
+    el.textContent = txt;
     frag.appendChild(el);
   }
   t.replaceChildren(frag);
+  try { await document.fonts.load(tam + 'px Bookerly'); } catch {}
+  paginar(ancora);
+  carrega(null);
 }
 
-const BOAS_VINDAS = 'Funcionou! 🎉\n\nSe você está lendo isto no celular, o PWA abriu.\n\nToque em "Abrir .txt" para carregar um livro em texto simples. O texto se ajusta sozinho à largura da tela, fica salvo no aparelho e continua disponível offline.';
-mostra(localStorage.livro || BOAS_VINDAS);
+/* ---------- Controles ---------- */
+const abreMenu = () => topo.classList.add('aberto');
+const fechaMenu = () => topo.classList.remove('aberto');
 
-arq.onchange = async e => {
+let x0 = 0, y0 = 0;
+$('toque').addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; });
+$('toque').addEventListener('pointerup', e => {
+  const dx = e.clientX - x0, dy = e.clientY - y0;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { fechaMenu(); dx < 0 ? prox() : ant(); return; }
+  if (Math.abs(dx) > 12 || Math.abs(dy) > 12) return;
+  if (topo.classList.contains('aberto')) { fechaMenu(); return; }
+  if (e.clientY < innerHeight * 0.14) { abreMenu(); return; }      // toque no topo: abre o menu
+  e.clientX < innerWidth * 0.3 ? ant() : prox();                    // esquerda volta, o resto avança
+});
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) { prox(); e.preventDefault(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)) { ant(); e.preventDefault(); }
+  else if (e.key === 'Home') irPara(0);
+  else if (e.key === 'End') irPara(total - 1);
+});
+
+const mudaFonte = d => {
+  const a = ancoraDe(pag);
+  tam = Math.min(40, Math.max(12, tam + d));
+  localStorage.tam = tam;
+  paginar(a);
+};
+$('mais').onclick = () => mudaFonte(2);
+$('menos').onclick = () => mudaFonte(-2);
+
+// Girou o aparelho ou mudou o tamanho da janela: refaz as páginas mantendo o lugar
+let ultTam = '', rt;
+new ResizeObserver(() => {
+  const k = leitor.clientWidth + 'x' + leitor.clientHeight;
+  if (k === ultTam) return;
+  const primeira = ultTam === ''; ultTam = k;
+  if (primeira) return;
+  clearTimeout(rt);
+  rt = setTimeout(() => paginar(ancoraDe(pag)), 150);
+}).observe(leitor);
+
+/* ---------- Início e abertura de livros ---------- */
+const BOAS_VINDAS = [
+  ['h', 'Fateless'],
+  ['p', 'Funcionou! 🎉 Se você está lendo isto no celular, o app abriu.'],
+  ['p', 'Toque no topo da tela para abrir o menu e escolher "Abrir livro" (.epub, .pdf ou .txt).'],
+  ['p', 'Para ler: toque na direita da tela ou deslize para a esquerda para avançar; toque na esquerda ou deslize para a direita para voltar. No computador, use as setas do teclado.'],
+  ['p', 'O livro fica salvo no aparelho, com o ponto onde você parou, e continua disponível offline.']
+];
+
+(async () => {
+  let livro = null, pos = 0;
+  try { livro = await kv.get('livro'); pos = (await kv.get('pos')) || 0; } catch {}
+  if (!livro && localStorage.livro) livro = paragrafos(localStorage.livro).map(x => ['p', x]); // formato antigo
+  if (livro && livro.length) await mostra(livro, pos);
+  else { await mostra(BOAS_VINDAS); abreMenu(); }
+})();
+
+$('arq').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  const txt = await f.text();
-  mostra(txt);
-  try { localStorage.livro = txt; } catch { alert('Livro grande demais para salvar.'); }
-  scrollTo(0, 0);
+  e.target.value = '';
+  let bl;
+  try {
+    const nome = f.name.toLowerCase();
+    if (nome.endsWith('.pdf') || f.type === 'application/pdf') {
+      carrega('Lendo PDF…');
+      bl = await pdfParaBlocos(await f.arrayBuffer(), (n, tot) => carrega(`Lendo PDF… página ${n} de ${tot}`));
+    } else if (nome.endsWith('.epub') || f.type === 'application/epub+zip') {
+      carrega('Lendo EPUB…');
+      bl = await epubParaBlocos(await f.arrayBuffer(), (n, tot) => carrega(`Lendo EPUB… capítulo ${n} de ${tot}`));
+    } else {
+      bl = paragrafos(await f.text()).map(x => ['p', x]);
+    }
+  } catch (err) {
+    console.error(err);
+    carrega(null);
+    alert(err && err.name === 'PasswordException'
+      ? 'Este PDF é protegido por senha.'
+      : 'Não consegui abrir este arquivo. Arquivos com proteção (DRM) não são suportados.');
+    return;
+  }
+  if (!bl.length) {
+    carrega(null);
+    alert('Não encontrei texto neste arquivo. PDFs escaneados (só imagens) não são suportados.');
+    return;
+  }
+  fechaMenu();
+  await mostra(bl, 0);
+  try { await kv.set('livro', bl); await kv.set('pos', 0); localStorage.removeItem('livro'); }
+  catch { alert('Não consegui salvar o livro no aparelho.'); }
 };
 
-const st = document.getElementById('status');
-st.textContent = 'v5 · ' + (matchMedia('(display-mode: standalone)').matches ? 'app instalado' : 'navegador');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>

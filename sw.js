@@ -1,7 +1,8 @@
-const CACHE = 'leitor-v5';
+const CACHE = 'fateless-v7';
 const ARQUIVOS = [
   './', './index.html', './manifest.webmanifest',
-  './icon-192.png', './icon-512.png', './Bookerly-Regular.ttf'
+  './icon-192.png', './icon-512.png', './Bookerly-Regular.ttf',
+  './pdf.min.mjs', './pdf.worker.min.mjs'
 ];
 
 self.addEventListener('install', e => {
