@@ -17,8 +17,9 @@
   button,label.btn{background:#fff;color:#1f2937;border:0;border-radius:8px;padding:8px 12px;font-size:14px}
   #texto{width:100%;box-sizing:border-box;margin:0;
     padding:16px max(14px,env(safe-area-inset-right)) 60px max(14px,env(safe-area-inset-left));
-    font-size:20px;line-height:1.65;white-space:pre-wrap;
+    font-size:20px;line-height:1.65;white-space:normal;
     text-align:justify;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+  #texto p{margin:0 0 .9em}
   #status{font:12px system-ui;opacity:.7;text-align:center;padding:8px}
 </style>
 </head>
@@ -29,11 +30,7 @@
   <label class="btn">Abrir .txt<input id="arq" type="file" accept=".txt,text/plain" hidden></label>
 </header>
 <div id="status"></div>
-<div id="texto">Funcionou! 🎉
-
-Se você está lendo isto no celular, o PWA abriu.
-
-Toque em "Abrir .txt" para carregar um livro em texto simples. O texto fica salvo no aparelho e continua disponível offline.</div>
+<div id="texto"></div>
 
 <script>
 const t = document.getElementById('texto');
@@ -43,11 +40,38 @@ aplica();
 mais.onclick = () => { tam += 2; aplica(); };
 menos.onclick = () => { tam = Math.max(12, tam - 2); aplica(); };
 
-if (localStorage.livro) t.textContent = localStorage.livro;
+// Refaz as quebras de linha: o texto passa a se ajustar à largura da tela.
+// Parágrafos (linha em branco) são mantidos; quebras "duras" no meio do
+// parágrafo, comuns em .txt antigos, são unidas.
+function paragrafos(txt) {
+  txt = txt.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  const temBranco = (txt.match(/\n[ \t]*\n/g) || []).length >= 3;
+  const blocos = temBranco ? txt.split(/\n[ \t]*\n+/) : txt.split('\n');
+  return blocos.map(b => b
+      .replace(/([a-zà-ÿ])-[ \t]*\n[ \t]*(?=[a-zà-ÿ])/g, '$1')  // palavra hifenizada na quebra
+      .replace(/[ \t]*\n[ \t]*/g, ' ')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim())
+    .filter(Boolean);
+}
+
+function mostra(txt) {
+  const frag = document.createDocumentFragment();
+  for (const p of paragrafos(txt)) {
+    const el = document.createElement('p');
+    el.textContent = p;
+    frag.appendChild(el);
+  }
+  t.replaceChildren(frag);
+}
+
+const BOAS_VINDAS = 'Funcionou! 🎉\n\nSe você está lendo isto no celular, o PWA abriu.\n\nToque em "Abrir .txt" para carregar um livro em texto simples. O texto se ajusta sozinho à largura da tela, fica salvo no aparelho e continua disponível offline.';
+mostra(localStorage.livro || BOAS_VINDAS);
+
 arq.onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   const txt = await f.text();
-  t.textContent = txt;
+  mostra(txt);
   try { localStorage.livro = txt; } catch { alert('Livro grande demais para salvar.'); }
   scrollTo(0, 0);
 };

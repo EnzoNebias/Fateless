@@ -1,4 +1,4 @@
-const CACHE = 'leitor-v3';
+const CACHE = 'leitor-v4';
 const ARQUIVOS = [
   './', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './Bookerly-Regular.ttf'
