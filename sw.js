@@ -1,5 +1,8 @@
-const CACHE = 'leitor-v1';
-const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'leitor-v3';
+const ARQUIVOS = [
+  './', './index.html', './manifest.webmanifest',
+  './icon-192.png', './icon-512.png', './Bookerly-Regular.ttf'
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)));

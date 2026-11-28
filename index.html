@@ -8,12 +8,17 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Leitor</title>
+<link rel="preload" href="Bookerly-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <style>
-  body{margin:0;font-family:Georgia,serif;background:#faf6ee;color:#222}
+  @font-face{font-family:'Bookerly';src:url('Bookerly-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+  body{margin:0;font-family:'Bookerly',serif;background:#faf6ee;color:#222}
   header{position:sticky;top:0;background:#1f2937;color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;font-family:system-ui,sans-serif}
   header h1{font-size:18px;margin:0;flex:1}
   button,label.btn{background:#fff;color:#1f2937;border:0;border-radius:8px;padding:8px 12px;font-size:14px}
-  #texto{max-width:42rem;margin:0 auto;padding:20px 18px 60px;font-size:20px;line-height:1.7;white-space:pre-wrap}
+  #texto{width:100%;box-sizing:border-box;margin:0;
+    padding:16px max(14px,env(safe-area-inset-right)) 60px max(14px,env(safe-area-inset-left));
+    font-size:20px;line-height:1.65;white-space:pre-wrap;
+    text-align:justify;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
   #status{font:12px system-ui;opacity:.7;text-align:center;padding:8px}
 </style>
 </head>
