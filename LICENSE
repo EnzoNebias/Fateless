@@ -1,0 +1,95 @@
+FATELESS — LICENÇA PROPRIETÁRIA / PROPRIETARY LICENSE
+
+Copyright (c) 2026 [SEU NOME COMPLETO]. Todos os direitos reservados.
+Copyright (c) 2026 [YOUR FULL NAME]. All rights reserved.
+Contato / Contact: [SEU E-MAIL]
+
+======================================================================
+PORTUGUÊS
+======================================================================
+
+Este software (o código-fonte, o design, os textos e a documentação do
+Fateless, doravante "Software") é propriedade exclusiva do titular acima.
+
+Embora o código possa estar visível publicamente, o Software NÃO é
+software livre nem de código aberto. Nenhuma licença é concedida além
+das expressamente indicadas abaixo.
+
+1. O QUE É PERMITIDO
+   a) Ler o código-fonte para fins de estudo pessoal.
+   b) Usar o aplicativo publicado pelo titular, para uso pessoal e não
+      comercial.
+
+2. O QUE É PROIBIDO sem autorização prévia e por escrito do titular:
+   a) copiar, reproduzir, modificar, traduzir, adaptar ou criar obras
+      derivadas do Software ou de partes dele;
+   b) distribuir, publicar, hospedar ou disponibilizar o Software ou
+      partes dele em outro site, loja de aplicativos, repositório ou
+      serviço;
+   c) vender, sublicenciar, alugar, emprestar ou usar o Software de
+      forma comercial;
+   d) remover ou alterar avisos de direitos autorais ou esta licença;
+   e) usar o nome "Fateless" ou a identidade visual do Software para
+      identificar outro produto ou serviço.
+
+3. HOSPEDAGEM NO GITHUB
+   Ao manter este repositório público no GitHub, o titular concede aos
+   demais usuários do GitHub apenas os direitos de visualizar e de criar
+   "forks" dentro da plataforma, conforme os Termos de Serviço do GitHub.
+   Esses direitos não incluem nenhum dos usos proibidos na cláusula 2.
+
+4. COMPONENTES DE TERCEIROS
+   Esta licença NÃO cobre componentes de terceiros, que seguem seus
+   próprios termos:
+   a) pdf.js (arquivos pdf.min.mjs e pdf.worker.min.mjs), da Mozilla
+      Foundation, licenciado sob Apache License 2.0 — veja o arquivo
+      LICENSE-pdfjs.txt e THIRD-PARTY-NOTICES.md;
+   b) a fonte Bookerly, de propriedade da Amazon. O titular deste
+      Software não tem poderes para licenciá-la, e nenhum direito
+      sobre ela é concedido por esta licença.
+
+5. SEM GARANTIA
+   O Software é fornecido "no estado em que se encontra", sem garantia
+   de qualquer tipo. O titular não se responsabiliza por danos
+   decorrentes do seu uso.
+
+6. VIOLAÇÃO
+   O descumprimento destes termos encerra automaticamente as permissões
+   da cláusula 1 e autoriza o titular a adotar as medidas legais cabíveis.
+
+======================================================================
+ENGLISH
+======================================================================
+
+This software (the source code, design, text and documentation of
+Fateless, the "Software") is the exclusive property of the copyright
+holder named above. Although the code may be publicly visible, it is NOT
+free or open-source software. No license is granted other than as set out
+below.
+
+1. PERMITTED: reading the source code for personal study; using the
+   application published by the holder for personal, non-commercial use.
+
+2. PROHIBITED without the holder's prior written permission: copying,
+   reproducing, modifying, translating, adapting or creating derivative
+   works; distributing, publishing, hosting or making the Software
+   available elsewhere; selling, sublicensing, renting or commercial use;
+   removing copyright notices or this license; using the name "Fateless"
+   or its visual identity for another product or service.
+
+3. GITHUB: by keeping this repository public on GitHub, the holder grants
+   other GitHub users only the rights to view and fork it within the
+   platform, as set out in the GitHub Terms of Service. Those rights do
+   not include any use prohibited in clause 2.
+
+4. THIRD-PARTY COMPONENTS are not covered by this license and remain under
+   their own terms: pdf.js (Mozilla Foundation, Apache License 2.0; see
+   LICENSE-pdfjs.txt and THIRD-PARTY-NOTICES.md), and the Bookerly font,
+   which is owned by Amazon. The holder cannot license Bookerly, and no
+   right to it is granted here.
+
+5. NO WARRANTY: the Software is provided "as is", without warranty of any
+   kind.
+
+6. BREACH: failure to comply terminates the permissions in clause 1
+   automatically and allows the holder to pursue legal remedies.

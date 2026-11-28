@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fateless. Todos os direitos reservados / All rights reserved. Veja o arquivo LICENSE. -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -38,6 +39,11 @@
     display:flex;justify-content:space-between;align-items:center;padding-top:6px;box-sizing:border-box;
     font:12px system-ui,sans-serif;color:#222;opacity:.55;pointer-events:none}
 
+  /* Tela inicial (sem livro): só o botão, centralizado */
+  #vazio{position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;pointer-events:none;font-family:system-ui,sans-serif}
+  #vazio[hidden]{display:none}
+  #vazio label.btn{pointer-events:auto;background:#1f2937;color:#fff;border-radius:14px;padding:16px 32px;font-size:18px;cursor:pointer}
+
   #carregando{position:fixed;inset:0;z-index:10;background:rgba(250,246,238,.94);display:flex;
     align-items:center;justify-content:center;font:16px system-ui,sans-serif;color:#1f2937;text-align:center;padding:24px}
   #carregando[hidden]{display:none}
@@ -52,6 +58,7 @@
 <div id="leitor"><div id="texto"></div></div>
 <div id="rodape"><span id="pct"></span><span id="pg"></span></div>
 <div id="toque"></div>
+<div id="vazio" hidden><label class="btn" for="arq">Abrir livro</label></div>
 <div id="carregando" hidden></div>
 
 <script>
@@ -346,6 +353,9 @@ async function mostra(bl, ancora = 0) {
   t.replaceChildren(frag);
   try { await document.fonts.load(tam + 'px Bookerly'); } catch {}
   paginar(ancora);
+  const semLivro = !bl.length;
+  $('vazio').hidden = !semLivro;
+  $('rodape').style.visibility = semLivro ? 'hidden' : 'visible';
   carrega(null);
 }
 
@@ -391,20 +401,12 @@ new ResizeObserver(() => {
 }).observe(leitor);
 
 /* ---------- Início e abertura de livros ---------- */
-const BOAS_VINDAS = [
-  ['h', 'Fateless'],
-  ['p', 'Funcionou! 🎉 Se você está lendo isto no celular, o app abriu.'],
-  ['p', 'Toque no topo da tela para abrir o menu e escolher "Abrir livro" (.epub, .pdf ou .txt).'],
-  ['p', 'Para ler: toque na direita da tela ou deslize para a esquerda para avançar; toque na esquerda ou deslize para a direita para voltar. No computador, use as setas do teclado.'],
-  ['p', 'O livro fica salvo no aparelho, com o ponto onde você parou, e continua disponível offline.']
-];
-
 (async () => {
   let livro = null, pos = 0;
   try { livro = await kv.get('livro'); pos = (await kv.get('pos')) || 0; } catch {}
   if (!livro && localStorage.livro) livro = paragrafos(localStorage.livro).map(x => ['p', x]); // formato antigo
   if (livro && livro.length) await mostra(livro, pos);
-  else { await mostra(BOAS_VINDAS); abreMenu(); }
+  else await mostra([]);
 })();
 
 $('arq').onchange = async e => {
