@@ -39,10 +39,22 @@
     display:flex;justify-content:space-between;align-items:center;padding-top:6px;box-sizing:border-box;
     font:12px system-ui,sans-serif;color:#222;opacity:.55;pointer-events:none}
 
-  /* Tela inicial (sem livro): só o botão, centralizado */
-  #vazio{position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;pointer-events:none;font-family:system-ui,sans-serif}
+  /* Tela inicial (sem livro): nome do app + botão, centralizados */
+  #vazio{position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 40%,#fffdf8 0%,#faf6ee 55%,#efe7d6 100%)}
   #vazio[hidden]{display:none}
-  #vazio label.btn{pointer-events:auto;background:#1f2937;color:#fff;border-radius:14px;padding:16px 32px;font-size:18px;cursor:pointer}
+  #vazio .capa{display:flex;flex-direction:column;align-items:center;gap:26px;margin-top:-6vh;animation:surge .7s ease-out both}
+  #vazio .marca{font-family:'Bookerly',serif;font-weight:400;font-size:clamp(46px,15vw,84px);line-height:1;letter-spacing:.06em;
+    color:#1f2937;padding-left:.06em}
+  #vazio .ornamento{display:flex;align-items:center;gap:12px;width:min(220px,50vw);color:#a8957a}
+  #vazio .ornamento::before,#vazio .ornamento::after{content:"";flex:1;height:1px;background:currentColor;opacity:.7}
+  #vazio .ornamento i{width:7px;height:7px;background:currentColor;transform:rotate(45deg)}
+  #vazio label.btn{pointer-events:auto;cursor:pointer;margin-top:10px;background:#1f2937;color:#faf6ee;border-radius:999px;
+    padding:15px 40px;font-family:'Bookerly',serif;font-size:18px;letter-spacing:.03em;
+    box-shadow:0 6px 18px rgba(31,41,55,.25);transition:transform .12s,box-shadow .12s}
+  #vazio label.btn:active{transform:scale(.96);box-shadow:0 3px 10px rgba(31,41,55,.25)}
+  @media (hover:hover){#vazio label.btn:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(31,41,55,.3)}}
+  @keyframes surge{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
   #carregando{position:fixed;inset:0;z-index:10;background:rgba(250,246,238,.94);display:flex;
     align-items:center;justify-content:center;font:16px system-ui,sans-serif;color:#1f2937;text-align:center;padding:24px}
@@ -58,7 +70,13 @@
 <div id="leitor"><div id="texto"></div></div>
 <div id="rodape"><span id="pct"></span><span id="pg"></span></div>
 <div id="toque"></div>
-<div id="vazio" hidden><label class="btn" for="arq">Abrir livro</label></div>
+<div id="vazio" hidden>
+  <div class="capa">
+    <div class="marca">Fateless</div>
+    <div class="ornamento"><i></i></div>
+    <label class="btn" for="arq">Abrir livro</label>
+  </div>
+</div>
 <div id="carregando" hidden></div>
 
 <script>

@@ -1,4 +1,4 @@
-const CACHE = 'fateless-v8';
+const CACHE = 'fateless-v9';
 const ARQUIVOS = [
   './', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './Bookerly-Regular.ttf',
