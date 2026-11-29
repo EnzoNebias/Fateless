@@ -126,6 +126,11 @@
   .item .nome{font-size:15px;line-height:1.25;color:var(--texto);overflow:hidden;display:-webkit-box;
     -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
   .item .prog{font:12px system-ui,sans-serif;color:var(--texto);opacity:.65}
+  .item .tempo{font:12px system-ui,sans-serif;color:var(--texto);opacity:.65;margin-top:-4px}
+  #resumo{font:13px system-ui,sans-serif;color:var(--texto);opacity:.75;margin:-6px 0 16px}
+  #sessao{font:13px system-ui,sans-serif;opacity:.85;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #sessao[hidden]{display:none}
+  #relogio{font-variant-numeric:tabular-nums}
   #bibVazia{font:14px system-ui,sans-serif;color:var(--texto);opacity:.7;text-align:center;margin:26px 0 0}
 
   /* Janelas (tipo do arquivo e edição) */
@@ -175,6 +180,7 @@
 <body>
 <header id="topo">
   <button id="inicio" class="ic" aria-label="Início" title="Início"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>
+  <span id="sessao" title="Tempo desta sessão de leitura" hidden></span>
   <span class="esp"></span>
   <button id="menos">A-</button><button id="mais">A+</button>
   <button id="abreConfig" class="ic" aria-label="Configurações" title="Configurações" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -196,7 +202,7 @@
 </header>
 <div id="dica"></div>
 <div id="leitor"><div id="texto"></div></div>
-<div id="rodape"><span id="pct"></span><span id="pg"></span></div>
+<div id="rodape"><span id="esq"><span id="pct"></span></span><span id="relogio"></span><span id="pg"></span></div>
 <div id="toque"></div>
 
 <div id="vazio" hidden>
@@ -213,6 +219,7 @@
 
 <section id="biblioteca" hidden aria-label="Biblioteca">
   <div class="cab"><button id="bibVoltar" aria-label="Voltar" title="Voltar"></button><h2>Biblioteca</h2></div>
+  <p id="resumo" hidden></p>
   <div id="grade"></div>
   <p id="bibVazia" hidden>Os livros e arquivos que você abrir vão aparecer aqui.</p>
 </section>
@@ -765,10 +772,30 @@ function cartaoNovo() {
   l.append(q, n);
   return l;
 }
+function fmtDur(ms) {
+  const min = Math.round(ms / 60000);
+  if (min < 1) return 'menos de 1 min';
+  if (min < 60) return min + ' min';
+  const h = Math.floor(min / 60), r = min % 60;
+  return r ? `${h} h ${r} min` : `${h} h`;
+}
+// Ritmo médio de leitura (caracteres por minuto) somando todos os livros
+function ritmoGeral() {
+  let ch = 0, ms = 0;
+  for (const m of metas.values()) if (m.lidos > 0 && m.tempo > 0) { ch += m.lidos; ms += m.tempo; }
+  return ms >= 120000 && ch > 0 ? ch / (ms / 60000) : 0;
+}
+function textoTempo(m, ritmo) {
+  let x = 'Lido: ' + (m.tempo >= 1000 ? fmtDur(m.tempo) : '0 min');
+  if (ritmo && m.chars && (m.pct || 0) < 100 && m.pag) {
+    x += ' · ≈ ' + fmtDur(m.chars * (1 - (m.pct || 0) / 100) / ritmo * 60000) + ' restantes';
+  }
+  return x;
+}
 function textoProgresso(m) {
   return m.pag ? `Pág. ${m.pag} de ${m.total} · ${m.pct || 0}%` : 'Não iniciado';
 }
-function cartao(m, blob) {
+function cartao(m, blob, ritmo) {
   const it = document.createElement('div');
   it.className = 'item'; it.dataset.id = m.id; it.setAttribute('role', 'button'); it.tabIndex = 0;
   const quad = document.createElement('div'); quad.className = 'quad';
@@ -780,7 +807,8 @@ function cartao(m, blob) {
   quad.append(arte, bt);
   const nome = document.createElement('div'); nome.className = 'nome'; nome.textContent = m.nome;
   const prog = document.createElement('div'); prog.className = 'prog'; prog.textContent = textoProgresso(m);
-  it.append(quad, nome, prog);
+  const tp = document.createElement('div'); tp.className = 'tempo'; tp.textContent = textoTempo(m, ritmo);
+  it.append(quad, nome, prog, tp);
   it.onclick = () => abreLivro(m.id);
   it.onkeydown = e => { if (e.key === 'Enter') abreLivro(m.id); };
   return it;
@@ -792,7 +820,12 @@ async function renderBiblioteca() {
   const lista = [...metas.values()].sort((a, b) => (b.ultimo || 0) - (a.ultimo || 0));
   const frag = document.createDocumentFragment();
   frag.append(cartaoNovo());
-  for (const m of lista) frag.append(cartao(m, mapa.get(m.id)));
+  const ritmo = ritmoGeral();
+  for (const m of lista) frag.append(cartao(m, mapa.get(m.id), ritmo));
+  let tot = 0; for (const m of lista) tot += m.tempo || 0;
+  const rs = $('resumo');
+  rs.hidden = !tot;
+  rs.textContent = `Tempo total de leitura: ${fmtDur(tot)}` + (ritmo ? ` · ritmo médio ≈ ${Math.round(ritmo / 6)} palavras/min` : '');
   $('grade').replaceChildren(frag);
   $('bibVazia').hidden = lista.length > 0;
 }
@@ -908,7 +941,7 @@ let emInicio = false;           // true enquanto a tela inicial ou a biblioteca 
 
 function irInicio() {           // mostra a tela inicial (o livro continua salvo)
   fechaConfig();
-  emInicio = true;
+  emInicio = true; $('sessao').hidden = true;
   $('biblioteca').hidden = true;
   const v = $('vazio');
   v.hidden = false;
@@ -916,14 +949,14 @@ function irInicio() {           // mostra a tela inicial (o livro continua salvo
   $('rodape').style.visibility = 'hidden';
 }
 function sairInicio() {         // volta para a leitura
-  emInicio = false;
+  emInicio = false; $('sessao').hidden = false;
   $('vazio').hidden = true;
   $('biblioteca').hidden = true;
   $('rodape').style.visibility = 'visible';
 }
 function abreBiblioteca() {
   fechaConfig();
-  emInicio = true;
+  emInicio = true; $('sessao').hidden = true;
   $('vazio').hidden = true;
   $('biblioteca').hidden = false;
   $('rodape').style.visibility = 'hidden';
@@ -978,17 +1011,45 @@ async function salvaProgresso() {
   try { await lojaLivros.put(m); } catch {}
 }
 let salvaT;
+let sessaoMs = 0, ultAtiv = Date.now(), ultTick = Date.now(), ultSalva = 0;
+const marcaAtiv = () => { ultAtiv = Date.now(); };
+['pointerdown', 'keydown', 'pointerup'].forEach(ev => addEventListener(ev, marcaAtiv, true));
+function atualizaSessao() { $('sessao').textContent = '⏱ ' + (sessaoMs < 60000 ? '<1 min' : fmtDur(sessaoMs)); }
+function atualizaEstimativa() {       // porcentagem + quanto falta para terminar (pelo seu ritmo médio)
+  const m = atualId && metas.get(atualId), ritmo = ritmoGeral();
+  const f = total > 1 ? pag / (total - 1) : 1;
+  let x = Math.round(f * 100) + '%';
+  if (m && m.chars && ritmo && f < 1) x += ' · ≈ ' + fmtDur(m.chars * (1 - f) / ritmo * 60000) + ' restantes';
+  $('pct').textContent = x;
+}
+function atualizaRelogio() { $('relogio').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+setInterval(() => {                 // conta só enquanto o livro está aberto na tela, a página visível e há atividade recente
+  const agora = Date.now(), d = Math.min(agora - ultTick, 2000); ultTick = agora;
+  atualizaRelogio();
+  const m = atualId && metas.get(atualId);
+  if (m && !emInicio && blocos.length && !document.hidden && agora - ultAtiv < 120000) {
+    sessaoMs += d; m.tempo = (m.tempo || 0) + d;
+    atualizaSessao();
+    if (agora - ultSalva > 15000) { ultSalva = agora; salvaProgresso(); atualizaEstimativa(); }
+  }
+}, 1000);
+atualizaRelogio(); atualizaSessao();
 function irPara(p, anima = true) {
   pag = Math.max(0, Math.min(total - 1, p));
   t.style.transition = anima ? 'transform .12s ease-out' : 'none';
   t.style.transform = `translateX(${-pag * step}px)`;
-  $('pct').textContent = (total > 1 ? Math.round(pag / (total - 1) * 100) : 100) + '%';
+  atualizaEstimativa();
   $('pg').textContent = (pag + 1) + ' / ' + total;
   if (anima) ancoraAtual = ancoraDe(pag);
   clearTimeout(salvaT);
   salvaT = setTimeout(salvaProgresso, 400);
 }
-const prox = () => irPara(pag + 1), ant = () => irPara(pag - 1);
+function prox() {
+  const m = atualId && metas.get(atualId);
+  if (m && !emInicio && pag < total - 1 && m.chars) m.lidos = (m.lidos || 0) + m.chars / total;   // páginas lidas, para calcular o ritmo
+  irPara(pag + 1);
+}
+const ant = () => irPara(pag - 1);
 addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(salvaT); salvaProgresso(); } });
 addEventListener('pagehide', () => { clearTimeout(salvaT); salvaProgresso(); });
 
@@ -1017,6 +1078,8 @@ async function abreLivro(id) {
   let bl = null;
   try { bl = await conteudo.get(id); } catch {}
   if (!bl || !bl.length) { carrega(false); alert('Não encontrei o texto deste livro no aparelho. Abra o arquivo de novo.'); return; }
+  if (!m.chars) m.chars = bl.reduce((a, b) => a + b[1].length, 0);
+  sessaoMs = 0; atualizaSessao(); marcaAtiv();
   atualId = id; ultimoId = id; m.ultimo = Date.now();
   lojaLivros.put(m).catch(() => {});
   await mostra(bl, m.pos || 0);
