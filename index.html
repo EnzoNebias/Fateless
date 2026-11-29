@@ -190,6 +190,7 @@
       <button class="op" role="radio" data-fonte="bookerly" style="font-family:'Bookerly',serif">Bookerly</button>
       <button class="op" role="radio" data-fonte="times" style="font-family:'Times New Roman',Times,'Liberation Serif',serif">Times New Roman</button>
       <button class="op" role="radio" data-fonte="arial" style="font-family:Arial,Helvetica,'Liberation Sans',sans-serif">Arial</button>
+      <button class="op" role="radio" data-fonte="sans" style="font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">Sans serif</button>
     </div>
   </div>
 </header>
@@ -276,7 +277,8 @@ $('bibVoltar').innerHTML = icone('voltar', 20);
 const FONTES = {
   bookerly: "'Bookerly',serif",
   times: "'Times New Roman',Times,'Liberation Serif',serif",
-  arial: "Arial,Helvetica,'Liberation Sans',sans-serif"
+  arial: "Arial,Helvetica,'Liberation Sans',sans-serif",
+  sans: "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif"
 };
 let tema = localStorage.tema === 'escuro' ? 'escuro' : 'claro';
 let fonte = FONTES[localStorage.fonte] ? localStorage.fonte : 'bookerly';
