@@ -18,10 +18,11 @@
 
   /* Barra superior: aparece ao tocar no topo da tela, sem mexer nas páginas */
   #topo{position:fixed;top:0;left:0;right:0;z-index:5;background:#1f2937;color:#fff;
-    padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;display:flex;gap:12px;align-items:center;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;display:flex;gap:8px;align-items:center;
     font-family:system-ui,sans-serif;transform:translateY(-110%);transition:transform .18s}
   #topo.aberto{transform:none}
-  #topo h1{font-size:18px;margin:0;flex:1}
+  #topo .esp{flex:1}
+  #topo button,#topo label.btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
   button,label.btn{background:#fff;color:#1f2937;border:0;border-radius:8px;padding:8px 12px;font-size:14px}
 
   /* Área de leitura: uma "janela" do tamanho de uma página; o texto corre em colunas */
@@ -49,11 +50,15 @@
   #vazio .ornamento{display:flex;align-items:center;gap:12px;width:min(220px,50vw);color:#a8957a}
   #vazio .ornamento::before,#vazio .ornamento::after{content:"";flex:1;height:1px;background:currentColor;opacity:.7}
   #vazio .ornamento i{width:7px;height:7px;background:currentColor;transform:rotate(45deg)}
-  #vazio label.btn{pointer-events:auto;cursor:pointer;margin-top:10px;background:#1f2937;color:#faf6ee;border-radius:999px;
+  #vazio label.btn,#vazio #continuar{pointer-events:auto;cursor:pointer;margin-top:10px;background:#1f2937;color:#faf6ee;border:0;border-radius:999px;
     padding:15px 40px;font-family:'Bookerly',serif;font-size:18px;letter-spacing:.03em;
     box-shadow:0 6px 18px rgba(31,41,55,.25);transition:transform .12s,box-shadow .12s}
-  #vazio label.btn:active{transform:scale(.96);box-shadow:0 3px 10px rgba(31,41,55,.25)}
-  @media (hover:hover){#vazio label.btn:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(31,41,55,.3)}}
+  #vazio label.btn:active,#vazio #continuar:active{transform:scale(.96);box-shadow:0 3px 10px rgba(31,41,55,.25)}
+  @media (hover:hover){#vazio label.btn:hover,#vazio #continuar:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(31,41,55,.3)}}
+  /* Com um livro salvo: "Continuar lendo" em destaque e "Abrir livro" como botão secundário */
+  #vazio #continuar{display:none}
+  #vazio.tem-livro #continuar{display:block}
+  #vazio.tem-livro label.btn{background:transparent;color:#1f2937;border:1.5px solid #1f2937;box-shadow:none;margin-top:-8px;padding:13px 38px}
   @keyframes surge{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
   #carregando{position:fixed;inset:0;z-index:10;background:rgba(250,246,238,.94);display:flex;
@@ -63,7 +68,8 @@
 </head>
 <body>
 <header id="topo">
-  <h1>📖 Fateless</h1>
+  <button id="inicio"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Início</button>
+  <span class="esp"></span>
   <button id="menos">A-</button><button id="mais">A+</button>
   <label class="btn">Abrir livro<input id="arq" type="file" accept=".txt,.epub,.pdf,text/plain,application/epub+zip,application/pdf" hidden></label>
 </header>
@@ -74,6 +80,7 @@
   <div class="capa">
     <div class="marca">Fateless</div>
     <div class="ornamento"><i></i></div>
+    <button id="continuar">Continuar lendo</button>
     <label class="btn" for="arq">Abrir livro</label>
   </div>
 </div>
@@ -316,6 +323,21 @@ async function pdfParaBlocos(buf, prog) {
 /* ---------- Páginas (estilo Kindle) ---------- */
 // O texto corre em colunas do tamanho da tela; virar a página = deslocar uma coluna.
 let blocos = [], starts = [], W = 0, G = 0, step = 1, total = 1, pag = 0;
+let emInicio = false;           // true enquanto a tela inicial está à frente do livro
+
+function irInicio() {           // mostra a tela inicial (o livro continua salvo)
+  fechaMenu();
+  emInicio = true;
+  const v = $('vazio');
+  v.hidden = false;
+  v.classList.toggle('tem-livro', blocos.length > 0);
+  $('rodape').style.visibility = 'hidden';
+}
+function sairInicio() {         // volta para a leitura
+  emInicio = false;
+  $('vazio').hidden = true;
+  $('rodape').style.visibility = 'visible';
+}
 
 function carrega(msg) {
   const c = $('carregando');
@@ -371,9 +393,7 @@ async function mostra(bl, ancora = 0) {
   t.replaceChildren(frag);
   try { await document.fonts.load(tam + 'px Bookerly'); } catch {}
   paginar(ancora);
-  const semLivro = !bl.length;
-  $('vazio').hidden = !semLivro;
-  $('rodape').style.visibility = semLivro ? 'hidden' : 'visible';
+  if (bl.length) sairInicio(); else irInicio();
   carrega(null);
 }
 
@@ -385,13 +405,15 @@ let x0 = 0, y0 = 0;
 $('toque').addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; });
 $('toque').addEventListener('pointerup', e => {
   const dx = e.clientX - x0, dy = e.clientY - y0;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { fechaMenu(); dx < 0 ? prox() : ant(); return; }
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { fechaMenu(); if (!emInicio) dx < 0 ? prox() : ant(); return; }
   if (Math.abs(dx) > 12 || Math.abs(dy) > 12) return;
   if (topo.classList.contains('aberto')) { fechaMenu(); return; }
   if (e.clientY < innerHeight * 0.14) { abreMenu(); return; }      // toque no topo: abre o menu
+  if (emInicio) return;                                             // na tela inicial não vira página
   e.clientX < innerWidth * 0.3 ? ant() : prox();                    // esquerda volta, o resto avança
 });
 addEventListener('keydown', e => {
+  if (emInicio) return;
   if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) { prox(); e.preventDefault(); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)) { ant(); e.preventDefault(); }
   else if (e.key === 'Home') irPara(0);
@@ -404,6 +426,8 @@ const mudaFonte = d => {
   localStorage.tam = tam;
   paginar(a);
 };
+$('inicio').onclick = irInicio;
+$('continuar').onclick = sairInicio;
 $('mais').onclick = () => mudaFonte(2);
 $('menos').onclick = () => mudaFonte(-2);
 
