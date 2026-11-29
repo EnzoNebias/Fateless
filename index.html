@@ -4,7 +4,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#faf6ee">
+<meta name="theme-color" content="#faf6ee" id="metaTema">
+<script>try{var _t=localStorage.tema==='escuro'?'escuro':'claro';document.documentElement.dataset.tema=_t;if(_t==='escuro')document.getElementById('metaTema').content='#121416'}catch(e){document.documentElement.dataset.tema='claro'}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,18 +13,57 @@
 <link rel="preload" href="Bookerly-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <style>
   @font-face{font-family:'Bookerly';src:url('Bookerly-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
-  :root{--margem:20px;--topo:calc(env(safe-area-inset-top,0px) + 22px);--base:calc(env(safe-area-inset-bottom,0px) + 34px)}
-  html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#faf6ee}
-  body{font-family:'Bookerly',serif;color:#222;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  :root{--margem:20px;--topo:calc(env(safe-area-inset-top,0px) + 22px);--base:calc(env(safe-area-inset-bottom,0px) + 34px);
+    /* tema claro */
+    --fundo:#faf6ee;--fundo-a:rgba(250,246,238,.94);--texto:#222;--barra:#1f2937;--barra-txt:#fff;
+    --btn:#fff;--btn-txt:#1f2937;--prim:#1f2937;--prim-txt:#faf6ee;--marca:#1f2937;--orn:#a8957a;
+    --degrade:radial-gradient(ellipse at 50% 40%,#fffdf8 0%,#faf6ee 55%,#efe7d6 100%);
+    --painel:#fff;--painel-txt:#1f2937;--linha:#d9d2c2;--sel:#1f2937;--sel-txt:#fff;--sombra:rgba(31,41,55,.25)}
+  [data-tema=escuro]{
+    --fundo:#121416;--fundo-a:rgba(18,20,22,.94);--texto:#cfcbc2;--barra:#0a0b0d;--barra-txt:#e8e6e1;
+    --btn:#2a2e35;--btn-txt:#e8e6e1;--prim:#e8e2d2;--prim-txt:#121416;--marca:#e8e2d2;--orn:#8a7d68;
+    --degrade:radial-gradient(ellipse at 50% 40%,#1d2024 0%,#121416 55%,#0b0c0e 100%);
+    --painel:#1d2024;--painel-txt:#e8e6e1;--linha:#3a3f47;--sel:#e8e2d2;--sel-txt:#121416;--sombra:rgba(0,0,0,.55)}
+  html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--fundo)}
+  body{font-family:'Bookerly',serif;color:var(--texto);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 
   /* Barra superior: aparece ao tocar no topo da tela, sem mexer nas páginas */
-  #topo{position:fixed;top:0;left:0;right:0;z-index:5;background:#1f2937;color:#fff;
+  #topo{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--barra);color:var(--barra-txt);
     padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;display:flex;gap:8px;align-items:center;
-    font-family:system-ui,sans-serif;transform:translateY(-110%);transition:transform .18s}
-  #topo.aberto{transform:none}
+    font-family:system-ui,sans-serif;transition:transform .18s}
+  #topo.oculta{transform:translateY(-110%)}
+  /* Traço discreto no topo quando a barra está recolhida: toque ali para trazê-la de volta */
+  #dica{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 7px);left:50%;transform:translateX(-50%);
+    width:44px;height:5px;border-radius:3px;background:var(--texto);opacity:.25;z-index:4;pointer-events:none}
+  body.sem-barra #dica{display:block}
+  @media (max-width:420px){#topo .rot{display:none}}
   #topo .esp{flex:1}
   #topo button,#topo label.btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-  button,label.btn{background:#fff;color:#1f2937;border:0;border-radius:8px;padding:8px 12px;font-size:14px}
+  button,label.btn{background:var(--btn);color:var(--btn-txt);border:0;border-radius:8px;padding:8px 12px;font-size:14px}
+  #topo .ic{padding:8px 10px}
+  @media (max-width:360px){
+    #topo{padding-left:10px;padding-right:10px;gap:6px}
+    #topo button,#topo label.btn{padding:8px 9px;font-size:13px}
+    #topo .ic{padding:8px 8px}
+  }
+
+  /* Painel de configurações (abre debaixo da barra superior) */
+  #config{position:absolute;top:calc(100% + 8px);right:12px;width:min(300px,calc(100vw - 24px));box-sizing:border-box;z-index:6;
+    background:var(--painel);color:var(--painel-txt);border-radius:14px;padding:6px 16px 14px;
+    box-shadow:0 10px 30px rgba(0,0,0,.35);font-family:system-ui,sans-serif}
+  #config[hidden]{display:none}
+  #config .linha{display:flex;align-items:center;justify-content:space-between;padding:12px 0;font-size:16px}
+  #config .grupo{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin:6px 0 8px}
+  #config .chave{position:relative;display:block;width:48px;height:28px;padding:0;border-radius:999px;background:var(--linha);transition:background .15s}
+  #config .chave i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;
+    transition:transform .15s,background .15s;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+  #config .chave[aria-checked=true]{background:var(--sel)}
+  #config .chave[aria-checked=true] i{transform:translateX(20px);background:var(--sel-txt)}
+  #config .op{display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;margin:0 0 8px;
+    padding:11px 14px;font-size:17px;text-align:left;background:transparent;color:var(--painel-txt);
+    border:1.5px solid var(--linha);border-radius:10px}
+  #config .op.sel{border-color:var(--sel)}
+  #config .op.sel::after{content:"✓";font-family:system-ui,sans-serif;font-size:16px}
 
   /* Área de leitura: uma "janela" do tamanho de uma página; o texto corre em colunas */
   #leitor{position:fixed;left:var(--margem);right:var(--margem);top:var(--topo);bottom:var(--base);overflow:hidden}
@@ -38,41 +78,56 @@
 
   #rodape{position:fixed;left:var(--margem);right:var(--margem);bottom:0;height:var(--base);z-index:1;
     display:flex;justify-content:space-between;align-items:center;padding-top:6px;box-sizing:border-box;
-    font:12px system-ui,sans-serif;color:#222;opacity:.55;pointer-events:none}
+    font:12px system-ui,sans-serif;color:var(--texto);opacity:.55;pointer-events:none}
 
   /* Tela inicial (sem livro): nome do app + botão, centralizados */
   #vazio{position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;pointer-events:none;
-    background:radial-gradient(ellipse at 50% 40%,#fffdf8 0%,#faf6ee 55%,#efe7d6 100%)}
+    background:var(--degrade)}
   #vazio[hidden]{display:none}
   #vazio .capa{display:flex;flex-direction:column;align-items:center;gap:26px;margin-top:-6vh;animation:surge .7s ease-out both}
   #vazio .marca{font-family:'Bookerly',serif;font-weight:400;font-size:clamp(46px,15vw,84px);line-height:1;letter-spacing:.06em;
-    color:#1f2937;padding-left:.06em}
-  #vazio .ornamento{display:flex;align-items:center;gap:12px;width:min(220px,50vw);color:#a8957a}
+    color:var(--marca);padding-left:.06em}
+  #vazio .ornamento{display:flex;align-items:center;gap:12px;width:min(220px,50vw);color:var(--orn)}
   #vazio .ornamento::before,#vazio .ornamento::after{content:"";flex:1;height:1px;background:currentColor;opacity:.7}
   #vazio .ornamento i{width:7px;height:7px;background:currentColor;transform:rotate(45deg)}
-  #vazio label.btn,#vazio #continuar{pointer-events:auto;cursor:pointer;margin-top:10px;background:#1f2937;color:#faf6ee;border:0;border-radius:999px;
+  #vazio label.btn,#vazio #continuar{pointer-events:auto;cursor:pointer;margin-top:10px;background:var(--prim);color:var(--prim-txt);border:0;border-radius:999px;
     padding:15px 40px;font-family:'Bookerly',serif;font-size:18px;letter-spacing:.03em;
-    box-shadow:0 6px 18px rgba(31,41,55,.25);transition:transform .12s,box-shadow .12s}
-  #vazio label.btn:active,#vazio #continuar:active{transform:scale(.96);box-shadow:0 3px 10px rgba(31,41,55,.25)}
-  @media (hover:hover){#vazio label.btn:hover,#vazio #continuar:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(31,41,55,.3)}}
+    box-shadow:0 6px 18px var(--sombra);transition:transform .12s,box-shadow .12s}
+  #vazio label.btn:active,#vazio #continuar:active{transform:scale(.96);box-shadow:0 3px 10px var(--sombra)}
+  @media (hover:hover){#vazio label.btn:hover,#vazio #continuar:hover{transform:translateY(-1px);box-shadow:0 8px 22px var(--sombra)}}
   /* Com um livro salvo: "Continuar lendo" em destaque e "Abrir livro" como botão secundário */
   #vazio #continuar{display:none}
   #vazio.tem-livro #continuar{display:block}
-  #vazio.tem-livro label.btn{background:transparent;color:#1f2937;border:1.5px solid #1f2937;box-shadow:none;margin-top:-8px;padding:13px 38px}
+  #vazio.tem-livro label.btn{background:transparent;color:var(--marca);border:1.5px solid var(--marca);box-shadow:none;margin-top:-8px;padding:13px 38px}
   @keyframes surge{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
-  #carregando{position:fixed;inset:0;z-index:10;background:rgba(250,246,238,.94);display:flex;
-    align-items:center;justify-content:center;font:16px system-ui,sans-serif;color:#1f2937;text-align:center;padding:24px}
+  #carregando{position:fixed;inset:0;z-index:10;background:var(--fundo-a);display:flex;
+    align-items:center;justify-content:center;font:16px system-ui,sans-serif;color:var(--marca);text-align:center;padding:24px}
   #carregando[hidden]{display:none}
 </style>
 </head>
 <body>
 <header id="topo">
-  <button id="inicio"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Início</button>
+  <button id="inicio" class="ic" aria-label="Início" title="Início"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>
   <span class="esp"></span>
   <button id="menos">A-</button><button id="mais">A+</button>
-  <label class="btn">Abrir livro<input id="arq" type="file" accept=".txt,.epub,.pdf,text/plain,application/epub+zip,application/pdf" hidden></label>
+  <button id="abreConfig" class="ic" aria-label="Configurações" title="Configurações" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  <label class="btn ic" title="Abrir livro" aria-label="Abrir livro"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span class="rot">Abrir livro</span><input id="arq" type="file" accept=".txt,.epub,.pdf,text/plain,application/epub+zip,application/pdf" hidden></label>
+  <button id="oculta" class="ic" aria-label="Ocultar barra" title="Ocultar barra"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
+
+  <div id="config" hidden role="dialog" aria-label="Configurações">
+    <div class="linha"><span>Modo escuro</span>
+      <button id="tgEscuro" class="chave" role="switch" aria-checked="false" aria-label="Modo escuro"><i></i></button>
+    </div>
+    <div class="grupo">Fonte</div>
+    <div id="fontes" role="radiogroup" aria-label="Fonte do texto">
+      <button class="op" role="radio" data-fonte="bookerly" style="font-family:'Bookerly',serif">Bookerly</button>
+      <button class="op" role="radio" data-fonte="times" style="font-family:'Times New Roman',Times,'Liberation Serif',serif">Times New Roman</button>
+      <button class="op" role="radio" data-fonte="arial" style="font-family:Arial,Helvetica,'Liberation Sans',sans-serif">Arial</button>
+    </div>
+  </div>
 </header>
+<div id="dica"></div>
 <div id="leitor"><div id="texto"></div></div>
 <div id="rodape"><span id="pct"></span><span id="pg"></span></div>
 <div id="toque"></div>
@@ -90,6 +145,15 @@
 const $ = id => document.getElementById(id);
 const leitor = $('leitor'), t = $('texto'), topo = $('topo');
 let tam = Math.min(40, Math.max(12, +localStorage.tam || 20));
+
+/* ---------- Preferências: tema e fonte ---------- */
+const FONTES = {
+  bookerly: "'Bookerly',serif",
+  times: "'Times New Roman',Times,'Liberation Serif',serif",
+  arial: "Arial,Helvetica,'Liberation Sans',sans-serif"
+};
+let tema = localStorage.tema === 'escuro' ? 'escuro' : 'claro';
+let fonte = FONTES[localStorage.fonte] ? localStorage.fonte : 'bookerly';
 
 /* ---------- Armazenamento (IndexedDB: aguenta livros grandes) ---------- */
 const db = new Promise((ok, err) => {
@@ -322,7 +386,8 @@ async function pdfParaBlocos(buf, prog) {
 
 /* ---------- Páginas (estilo Kindle) ---------- */
 // O texto corre em colunas do tamanho da tela; virar a página = deslocar uma coluna.
-let blocos = [], starts = [], W = 0, G = 0, step = 1, total = 1, pag = 0;
+let blocos = [], starts = [], ends = [], W = 0, G = 0, step = 1, total = 1, pag = 0;
+let ancoraAtual = 0;            // bloco onde o leitor está; só muda quando você vira a página
 let emInicio = false;           // true enquanto a tela inicial está à frente do livro
 
 function irInicio() {           // mostra a tela inicial (o livro continua salvo)
@@ -345,24 +410,32 @@ function carrega(msg) {
 }
 const proximoQuadro = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
-function ancoraDe(p) {           // 1º bloco de texto da página p (para não perder o lugar ao mudar a fonte/tela)
-  let lo = 0, hi = starts.length - 1, r = 0;
-  while (lo <= hi) { const m = (lo + hi) >> 1; if (starts[m] <= p) { r = m; lo = m + 1; } else hi = m - 1; }
+function ancoraDe(p) {           // 1º bloco que aparece na página p (para não perder o lugar ao mudar a fonte/tela)
+  let lo = 0, hi = ends.length - 1, r = Math.max(0, ends.length - 1);
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (ends[m] >= p) { r = m; hi = m - 1; } else lo = m + 1; }
   return r;
 }
 
 function paginar(ancora = 0) {
+  ancoraAtual = ancora;
+  ajustaTopo();
   const m = Math.round(Math.max(16, Math.min(64, innerWidth * 0.045)));
   document.documentElement.style.setProperty('--margem', m + 'px');
   W = leitor.clientWidth; G = 2 * m; step = W + G;
   Object.assign(t.style, {
-    transition: 'none', transform: 'none', fontSize: tam + 'px',
+    transition: 'none', transform: 'none', fontSize: tam + 'px', fontFamily: FONTES[fonte],
     width: W + 'px', height: leitor.clientHeight + 'px',
     columnWidth: W + 'px', columnGap: G + 'px'
   });
   const kids = [...t.children];
   const tr = t.getBoundingClientRect();
-  starts = kids.map(el => { const r = el.getClientRects()[0]; return r ? Math.max(0, Math.floor((r.left - tr.left + 2) / step)) : 0; });
+  starts = []; ends = [];
+  for (const el of kids) {       // página onde cada bloco começa e onde termina
+    const rs = el.getClientRects();
+    const a = rs[0], z = rs[rs.length - 1];
+    starts.push(a ? Math.max(0, Math.floor((a.left - tr.left + 2) / step)) : 0);
+    ends.push(z ? Math.max(0, Math.floor((z.right - tr.left - 1) / step)) : 0);
+  }
   const ult = kids.length ? [...kids[kids.length - 1].getClientRects()].pop() : null;
   total = ult ? Math.max(1, Math.floor((ult.right - tr.left - 1) / step) + 1) : 1;
   irPara(Math.min(total - 1, starts[ancora] || 0), false);
@@ -375,8 +448,9 @@ function irPara(p, anima = true) {
   t.style.transform = `translateX(${-pag * step}px)`;
   $('pct').textContent = (total > 1 ? Math.round(pag / (total - 1) * 100) : 100) + '%';
   $('pg').textContent = (pag + 1) + ' / ' + total;
+  if (anima) ancoraAtual = ancoraDe(pag);
   clearTimeout(salvaT);
-  salvaT = setTimeout(() => kv.set('pos', ancoraDe(pag)).catch(() => {}), 400);
+  salvaT = setTimeout(() => kv.set('pos', ancoraAtual).catch(() => {}), 400);
 }
 const prox = () => irPara(pag + 1), ant = () => irPara(pag - 1);
 
@@ -398,21 +472,69 @@ async function mostra(bl, ancora = 0) {
 }
 
 /* ---------- Controles ---------- */
-const abreMenu = () => topo.classList.add('aberto');
-const fechaMenu = () => topo.classList.remove('aberto');
+const fechaConfig = () => { $('config').hidden = true; $('abreConfig').setAttribute('aria-expanded', 'false'); };
+const fechaMenu = fechaConfig;
+
+/* Barra superior: sempre visível por padrão; pode ser recolhida temporariamente */
+let barraOculta = false;
+function ajustaTopo() {          // a página de leitura começa logo abaixo da barra (ou perto do topo, se ela estiver oculta)
+  document.documentElement.style.setProperty('--topo',
+    barraOculta ? 'calc(env(safe-area-inset-top,0px) + 22px)' : (topo.offsetHeight + 10) + 'px');
+}
+const mostraBarra = () => {
+  barraOculta = false; topo.classList.remove('oculta'); document.body.classList.remove('sem-barra'); ajustaTopo();
+};
+const ocultaBarra = () => {
+  fechaConfig(); barraOculta = true; topo.classList.add('oculta'); document.body.classList.add('sem-barra'); ajustaTopo();
+};
+$('oculta').onclick = ocultaBarra;
+ajustaTopo();
+
+/* Configurações */
+function aplicaTema() {
+  document.documentElement.dataset.tema = tema;
+  $('metaTema').content = tema === 'escuro' ? '#121416' : '#faf6ee';
+  $('tgEscuro').setAttribute('aria-checked', String(tema === 'escuro'));
+}
+function marcaFonte() {
+  document.querySelectorAll('#fontes .op').forEach(b => {
+    const sel = b.dataset.fonte === fonte;
+    b.classList.toggle('sel', sel);
+    b.setAttribute('aria-checked', String(sel));
+  });
+}
+$('abreConfig').onclick = () => {
+  const abrir = $('config').hidden;
+  $('config').hidden = !abrir;
+  $('abreConfig').setAttribute('aria-expanded', String(abrir));
+};
+$('tgEscuro').onclick = () => {
+  tema = tema === 'escuro' ? 'claro' : 'escuro';
+  localStorage.tema = tema;
+  aplicaTema();
+};
+document.querySelectorAll('#fontes .op').forEach(b => b.onclick = () => {
+  if (b.dataset.fonte === fonte) return;
+  fonte = b.dataset.fonte;               // o ponto de leitura (ancoraAtual) é mantido
+  localStorage.fonte = fonte;
+  marcaFonte();
+  paginar(ancoraAtual);
+});
+aplicaTema(); marcaFonte();
 
 let x0 = 0, y0 = 0;
 $('toque').addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; });
 $('toque').addEventListener('pointerup', e => {
+  if (!$('config').hidden) { fechaConfig(); return; }                // painel aberto: qualquer toque só o fecha
   const dx = e.clientX - x0, dy = e.clientY - y0;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { fechaMenu(); if (!emInicio) dx < 0 ? prox() : ant(); return; }
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (!emInicio) dx < 0 ? prox() : ant(); return; }
   if (Math.abs(dx) > 12 || Math.abs(dy) > 12) return;
-  if (topo.classList.contains('aberto')) { fechaMenu(); return; }
-  if (e.clientY < innerHeight * 0.14) { abreMenu(); return; }      // toque no topo: abre o menu
+  if (barraOculta && e.clientY < innerHeight * 0.14) { mostraBarra(); return; }   // toque no topo: traz a barra de volta
   if (emInicio) return;                                             // na tela inicial não vira página
   e.clientX < innerWidth * 0.3 ? ant() : prox();                    // esquerda volta, o resto avança
 });
 addEventListener('keydown', e => {
+  if (e.key === 'Escape') { fechaConfig(); return; }
   if (emInicio) return;
   if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) { prox(); e.preventDefault(); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)) { ant(); e.preventDefault(); }
@@ -421,10 +543,9 @@ addEventListener('keydown', e => {
 });
 
 const mudaFonte = d => {
-  const a = ancoraDe(pag);
   tam = Math.min(40, Math.max(12, tam + d));
   localStorage.tam = tam;
-  paginar(a);
+  paginar(ancoraAtual);
 };
 $('inicio').onclick = irInicio;
 $('continuar').onclick = sairInicio;
@@ -439,7 +560,7 @@ new ResizeObserver(() => {
   const primeira = ultTam === ''; ultTam = k;
   if (primeira) return;
   clearTimeout(rt);
-  rt = setTimeout(() => paginar(ancoraDe(pag)), 150);
+  rt = setTimeout(() => paginar(ancoraAtual), 150);
 }).observe(leitor);
 
 /* ---------- Início e abertura de livros ---------- */
