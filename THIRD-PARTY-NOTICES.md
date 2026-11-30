@@ -14,10 +14,20 @@ Os arquivos são distribuídos sem modificação, a partir do pacote
 `pdfjs-dist` (build "legacy"), e mantêm o aviso de licença original no
 cabeçalho.
 
-## Bookerly
+## Gelasio
 
-- Arquivo: `Bookerly-Regular.ttf`
-- Proprietário: Amazon
-- Licença: proprietária. **Não** é licenciada pelo titular do Fateless, e
-  nenhum direito sobre ela é concedido por este repositório. Quem usa ou
-  redistribui este arquivo é responsável por ter autorização da Amazon.
+- Arquivo: `Gelasio-Regular.ttf`
+- Autores: The Gelasio Project Authors (Eben Sorkin) — https://github.com/SorkinType/Gelasio
+- Licença: SIL Open Font License 1.1 (texto completo em `LICENSE-Gelasio-OFL.txt`)
+
+O arquivo foi **modificado** em relação ao original: instância estática do peso
+400 (Regular) e subconjunto apenas com caracteres latinos, para ficar menor
+(~50 KB). A fonte não declara "Reserved Font Name", então o nome original foi
+mantido. Pela OFL, ela pode ser usada, copiada e redistribuída junto com o app
+(inclusive este), desde que o aviso de copyright e a licença acompanhem o arquivo.
+
+## Histórico
+
+Versões anteriores do repositório distribuíam a fonte **Bookerly** (Amazon,
+proprietária). Ela foi removida; a licença dela não permitia redistribuição.
+Quem usou o Fateless com a Bookerly passa automaticamente para a Gelasio.
